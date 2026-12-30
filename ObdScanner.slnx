@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ObdScanner.Api/ObdScanner.Api.csproj" />
+    <Project Path="src/ObdScanner.Protocol/ObdScanner.Protocol.csproj" />
+    <Project Path="src/ObdScanner.Simulator/ObdScanner.Simulator.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ObdScanner.Api.Tests/ObdScanner.Api.Tests.csproj" />
+    <Project Path="tests/ObdScanner.Protocol.Tests/ObdScanner.Protocol.Tests.csproj" />
+    <Project Path="tests/ObdScanner.Simulator.Tests/ObdScanner.Simulator.Tests.csproj" />
+  </Folder>
+</Solution>

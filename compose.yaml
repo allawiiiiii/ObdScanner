@@ -1,0 +1,16 @@
+# Local database for development. The password comes from the .env file, which is not committed.
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: obd
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Create a .env file with POSTGRES_PASSWORD=...}
+      POSTGRES_DB: obdscanner
+    ports:
+      # Only reachable from this computer. 5433 avoids a clash with a PostgreSQL installed on 5432.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - database-data:/var/lib/postgresql/data
+
+volumes:
+  database-data:
