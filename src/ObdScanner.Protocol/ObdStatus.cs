@@ -25,8 +25,8 @@ public enum ObdStatus
     Malformed,
 
     /// <summary>
-    /// The reply has several lines. This happens with three or more fault codes,
-    /// or when more than one control unit answers.
+    /// The reply has several lines that can not be read. This happens with three or more fault
+    /// codes from one control unit, or when several control units answer a command such as 010C.
     /// </summary>
     MultiLineNotSupported
 }

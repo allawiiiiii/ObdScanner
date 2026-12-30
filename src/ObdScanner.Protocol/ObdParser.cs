@@ -50,21 +50,28 @@ public static class ObdParser
     /// </remarks>
     public static ObdResult<IReadOnlyList<string>> ParseFaultCodes(string response)
     {
-        var line = ReadSingleLine(response);
-        if (!line.IsOk)
-            return ObdResult<IReadOnlyList<string>>.Failure(line.Status);
+        var lines = ReadLines(response);
+        if (!lines.IsOk)
+            return ObdResult<IReadOnlyList<string>>.Failure(lines.Status);
 
-        if (!TryReadHex(line.Value, out var bytes)
-            || bytes.Length < 2
-            || bytes[0] != FaultCodesReply
-            || bytes.Length != 2 + bytes[1] * 2)
-        {
-            return ObdResult<IReadOnlyList<string>>.Failure(ObdStatus.Malformed);
-        }
+        // Three or more codes from one control unit come in numbered parts: 0:, 1: and so on.
+        if (lines.Value.Any(line => line.Contains(':')))
+            return ObdResult<IReadOnlyList<string>>.Failure(ObdStatus.MultiLineNotSupported);
 
         var codes = new List<string>();
-        for (var i = 2; i < bytes.Length; i += 2)
-            codes.Add(DecodeFaultCode(bytes[i], bytes[i + 1]));
+        foreach (var line in lines.Value)
+        {
+            if (!TryReadHex(line, out var bytes)
+                || bytes.Length < 2
+                || bytes[0] != FaultCodesReply
+                || bytes.Length != 2 + bytes[1] * 2)
+            {
+                return ObdResult<IReadOnlyList<string>>.Failure(ObdStatus.Malformed);
+            }
+
+            for (var i = 2; i < bytes.Length; i += 2)
+                codes.Add(DecodeFaultCode(bytes[i], bytes[i + 1]));
+        }
 
         return ObdResult<IReadOnlyList<string>>.Success(codes);
     }
@@ -96,8 +103,20 @@ public static class ObdParser
         return ObdResult<T>.Success(convert(bytes[2..]));
     }
 
-    // Strips line breaks and the > prompt, and recognizes the adapter's own messages.
+    // For commands where only one answer makes sense, such as rpm.
     private static ObdResult<string> ReadSingleLine(string response)
+    {
+        var lines = ReadLines(response);
+        if (!lines.IsOk)
+            return ObdResult<string>.Failure(lines.Status);
+
+        return lines.Value.Length == 1
+            ? ObdResult<string>.Success(lines.Value[0])
+            : ObdResult<string>.Failure(ObdStatus.MultiLineNotSupported);
+    }
+
+    // Strips line breaks and the > prompt, and recognizes the adapter's own messages.
+    private static ObdResult<string[]> ReadLines(string response)
     {
         // The adapter often writes SEARCHING... before the real answer to the first command.
         var withoutSearching = response.Replace("SEARCHING...", "");
@@ -109,18 +128,15 @@ public static class ObdParser
         if (lines.Length == 0)
         {
             var wasSearching = withoutSearching.Length != response.Length;
-            return ObdResult<string>.Failure(wasSearching ? ObdStatus.Searching : ObdStatus.Empty);
+            return ObdResult<string[]>.Failure(wasSearching ? ObdStatus.Searching : ObdStatus.Empty);
         }
-
-        if (lines.Length > 1)
-            return ObdResult<string>.Failure(ObdStatus.MultiLineNotSupported);
 
         return lines[0] switch
         {
-            "NO DATA" => ObdResult<string>.Failure(ObdStatus.NoData),
-            "?" => ObdResult<string>.Failure(ObdStatus.UnknownCommand),
-            "UNABLE TO CONNECT" => ObdResult<string>.Failure(ObdStatus.UnableToConnect),
-            var line => ObdResult<string>.Success(line)
+            "NO DATA" => ObdResult<string[]>.Failure(ObdStatus.NoData),
+            "?" => ObdResult<string[]>.Failure(ObdStatus.UnknownCommand),
+            "UNABLE TO CONNECT" => ObdResult<string[]>.Failure(ObdStatus.UnableToConnect),
+            _ => ObdResult<string[]>.Success(lines)
         };
     }
 

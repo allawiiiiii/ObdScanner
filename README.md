@@ -107,8 +107,8 @@ Docker must be running. GitHub Actions runs the same tests on every push and pul
 
 - Testing with a real ELM327 adapter and a real car.
 - The ESP32 code.
-- Replies with several lines, which cars send when they have three or more fault codes or when more than one
-  control unit answers. They are reported as not supported, never as wrong codes.
+- Three or more fault codes from the same control unit, which come in a longer format. They are reported as not
+  supported, never as wrong codes. Codes from several control units work.
 - Fault codes from older cars without CAN.
 - Protection for reading: GET requests need no API key, and the API only listens on localhost over HTTP. Both must
   change before it can be reached from outside.

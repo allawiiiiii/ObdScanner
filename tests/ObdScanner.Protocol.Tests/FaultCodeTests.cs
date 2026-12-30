@@ -14,6 +14,15 @@ public class FaultCodeTests
     }
 
     [Fact]
+    public void ParseFaultCodes_TwoControlUnits_ReturnsCodesFromBoth()
+    {
+        var result = ObdParser.ParseFaultCodes("43 01 03 00\r43 01 C1 00\r\r>");
+
+        Assert.Equal(ObdStatus.Ok, result.Status);
+        Assert.Equal(["P0300", "U0100"], result.Value);
+    }
+
+    [Fact]
     public void ParseFaultCodes_NoCodes_ReturnsEmptyList()
     {
         var result = ObdParser.ParseFaultCodes("43 00");
@@ -41,13 +50,13 @@ public class FaultCodeTests
     [InlineData("43 01 03 00 01 33")]    // says one code, contains two
     [InlineData("41 00")]                // not a mode 03 reply
     [InlineData("43 03 00 01 33 00 00")] // older car without CAN, no count byte
+    [InlineData("43 01 03 00\r43 02 01 33")] // second control unit is cut off
     public void ParseFaultCodes_BrokenReply_ReturnsMalformed(string response)
     {
         Assert.Equal(ObdStatus.Malformed, ObdParser.ParseFaultCodes(response).Status);
     }
 
     [Theory]
-    [InlineData("43 01 03 00\r43 00\r\r>")]                                    // two control units
     [InlineData("008\r0: 43 03 03 00 01 33\r1: 04 20 00 00 00 00 00\r\r>")]    // three codes
     public void ParseFaultCodes_SeveralLines_ReturnsMultiLineNotSupported(string response)
     {
